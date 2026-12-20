@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星星收集樂</title>
+    <style>
+        /* 全域樣式與活潑明亮的背景 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none; /* 防止連點時反白選取文字 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 50%, #ffecd2 100%);
+            overflow: hidden;
+            padding: 16px;
+        }
+
+        /* 遊戲主卡片容器 */
+        .game-card {
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 32px;
+            padding: 36px 28px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(74, 144, 226, 0.2), 0 0 0 6px rgba(255, 255, 255, 0.6);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 標題 */
+        h1 {
+            color: #ff9800;
+            font-size: 2.2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            text-shadow: 2px 2px 0px #fff3e0;
+        }
+
+        .subtitle {
+            color: #5c6bc0;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        /* 分數顯示區塊 */
+        .score-board {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #fff8e1, #ffecb3);
+            border: 3px solid #ffd54f;
+            border-radius: 50px;
+            padding: 10px 28px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #e65100;
+            margin-bottom: 20px;
+            box-shadow: 0 6px 15px rgba(255, 193, 7, 0.25);
+        }
+
+        .score-value {
+            font-size: 2rem;
+            color: #ff6f00;
+            transition: transform 0.15s ease;
+        }
+
+        .score-bump {
+            transform: scale(1.35);
+        }
+
+        /* 進度條 */
+        .progress-container {
+            width: 100%;
+            height: 16px;
+            background-color: #e3f2fd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 28px;
+            border: 2px solid #bbdefb;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffca28, #ff7043);
+            border-radius: 10px;
+            transition: width 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 星星互動區域 */
+        .star-area {
+            height: 180px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .star-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 10px;
+            outline: none;
+            transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .star-btn svg {
+            width: 135px;
+            height: 135px;
+            filter: drop-shadow(0 12px 18px rgba(255, 179, 0, 0.45));
+        }
+
+        .star-btn:hover:not(:disabled) {
+            transform: scale(1.12) rotate(5deg);
+        }
+
+        .star-btn:active:not(:disabled) {
+            transform: scale(0.88) rotate(-8deg);
+        }
+
+        .star-btn:disabled {
+            cursor: default;
+            animation: none;
+            filter: saturate(1.2);
+        }
+
+        /* 飄浮動畫 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* 點擊後的 +1 飄浮文字 */
+        .plus-one {
+            position: absolute;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #ff6d00;
+            text-shadow: 2px 2px 0 #fff;
+            pointer-events: none;
+            animation: popUp 0.7s ease-out forwards;
+        }
+
+        @keyframes popUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-70px) scale(1.3); }
+        }
+
+        /* 挑戰成功訊息 */
+        .message-box {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .success-badge {
+            display: none;
+            background: linear-gradient(135deg, #4caf50, #8bc34a);
+            color: #ffffff;
+            font-size: 1.5rem;
+            font-weight: 900;
+            padding: 10px 28px;
+            border-radius: 50px;
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.35);
+            animation: bounceIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            letter-spacing: 2px;
+        }
+
+        .success-badge.show {
+            display: inline-block;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 重新開始按鈕 */
+        .restart-btn {
+            background: linear-gradient(135deg, #42a5f5, #29b6f6);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 14px 36px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0288d1, 0 12px 20px rgba(3, 169, 244, 0.3);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #64b5f6, #4fc3f7);
+        }
+
+        .restart-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0288d1, 0 4px 10px rgba(3, 169, 244, 0.25);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-card">
+        <h1>星星收集樂</h1>
+        <p class="subtitle">點擊星星收集 10 顆即可過關！</p>
+
+        <!-- 分數顯示 -->
+        <div class="score-board">
+            <span>目前分數：</span>
+            <span id="score" class="score-value">0</span>
+            <span>/ 10</span>
+        </div>
+
+        <!-- 進度條 -->
+        <div class="progress-container">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <!-- 可點擊的星星區域 -->
+        <div id="starArea" class="star-area">
+            <button id="starBtn" class="star-btn" aria-label="點擊收集星星">
+                <!-- 使用內嵌 SVG 繪製可愛明亮的星星 -->
+                <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#fff176;stop-opacity:1" />
+                            <stop offset="50%" style="stop-color:#ffd54f;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#ff9800;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M60 8 L75.5 39.4 L110.2 44.4 L85.1 68.9 L91 103.5 L60 87.2 L29 103.5 L34.9 68.9 L9.8 44.4 L44.5 39.4 Z"
+                          fill="url(#starGrad)" stroke="#f57c00" stroke-width="4" stroke-linejoin="round"/>
+                    <!-- 可愛表情 -->
+                    <circle cx="48" cy="58" r="4" fill="#5d4037"/>
+                    <circle cx="72" cy="58" r="4" fill="#5d4037"/>
+                    <ellipse cx="41" cy="65" rx="5" ry="3" fill="#ff8a65" opacity="0.7"/>
+                    <ellipse cx="79" cy="65" rx="5" ry="3" fill="#ff8a65" opacity="0.7"/>
+                    <path d="M53 66 Q60 73 67 66" fill="none" stroke="#5d4037" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 狀態訊息（挑戰成功） -->
+        <div class="message-box">
+            <div id="successMsg" class="success-badge">🎉 挑戰成功！</div>
+        </div>
+
+        <!-- 重新開始按鈕 -->
+        <button id="restartBtn" class="restart-btn">重新開始</button>
+    </div>
+
+    <script>
+        // 遊戲狀態變數
+        let score = 0;
+        const targetScore = 10;
+        let isGameOver = false;
+
+        // 取得 DOM 元素
+        const scoreEl = document.getElementById('score');
+        const progressBarEl = document.getElementById('progressBar');
+        const starBtn = document.getElementById('starBtn');
+        const starArea = document.getElementById('starArea');
+        const successMsg = document.getElementById('successMsg');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // 更新畫面顯示
+        function updateUI() {
+            scoreEl.textContent = score;
+            const progressPercent = (score / targetScore) * 100;
+            progressBarEl.style.width = progressPercent + '%';
+        }
+
+        // 產生點擊後的「+1」動畫文字
+        function showPlusOne(event) {
+            const plusOne = document.createElement('span');
+            plusOne.className = 'plus-one';
+            plusOne.textContent = '+1';
+
+            // 計算相對於星星區域的位置
+            const rect = starArea.getBoundingClientRect();
+            const clientX = event.clientX || (rect.left + rect.width / 2);
+            const clientY = event.clientY || (rect.top + rect.height / 2);
+
+            const x = clientX - rect.left - 15 + (Math.random() * 20 - 10);
+            const y = clientY - rect.top - 30;
+
+            plusOne.style.left = x + 'px';
+            plusOne.style.top = y + 'px';
+
+            starArea.appendChild(plusOne);
+
+            // 動畫結束後移除元素
+            setTimeout(() => {
+                plusOne.remove();
+            }, 700);
+        }
+
+        // 星星點擊事件
+        starBtn.addEventListener('click', (event) => {
+            // 如果已經達到 10 分，停止加分
+            if (isGameOver) return;
+
+            score += 1;
+            updateUI();
+            showPlusOne(event);
+
+            // 分數跳動小動畫
+            scoreEl.classList.remove('score-bump');
+            void scoreEl.offsetWidth; // 觸發重繪以重播動畫
+            scoreEl.classList.add('score-bump');
+            setTimeout(() => scoreEl.classList.remove('score-bump'), 150);
+
+            // 檢查是否達到 10 分
+            if (score >= targetScore) {
+                isGameOver = true;
+                starBtn.disabled = true;
+                successMsg.classList.add('show');
+            }
+        });
+
+        // 重新開始按鈕點擊事件
+        restartBtn.addEventListener('click', () => {
+            score = 0;
+            isGameOver = false;
+            starBtn.disabled = false;
+            successMsg.classList.remove('show');
+            updateUI();
+        });
+    </script>
+</body>
+</html>
